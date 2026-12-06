@@ -1,0 +1,92 @@
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 25%, var(--bg-blush) 0%, var(--bg-cream) 52%, var(--bg-meadow) 100%);
+  transition: opacity 750ms var(--ease-dreamy), visibility 750ms var(--ease-dreamy);
+  overflow: hidden;
+}
+
+.loading-screen--visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.loading-screen--hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-screen__orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.loading-screen__orb--pink {
+  width: 340px;
+  height: 340px;
+  top: 12%;
+  left: 16%;
+  background: var(--accent-pink-soft);
+}
+
+.loading-screen__orb--green {
+  width: 380px;
+  height: 380px;
+  bottom: 10%;
+  right: 14%;
+  background: var(--bg-meadow);
+}
+
+.loading-screen__card {
+  position: relative;
+  z-index: 1;
+  width: min(340px, 84vw);
+  padding: 2rem 2.25rem;
+  border-radius: var(--radius-card);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  text-align: center;
+}
+
+.loading-screen__label {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.loading-screen__track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(125, 168, 130, 0.18);
+  overflow: hidden;
+}
+
+.loading-screen__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--accent-pink) 0%, var(--accent-green) 100%);
+  transition: transform 140ms ease-out;
+}
+
+.loading-screen__percent {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
