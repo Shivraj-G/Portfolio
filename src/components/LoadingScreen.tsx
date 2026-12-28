@@ -19,7 +19,7 @@ export function LoadingScreen({ progress, isVisible, label }: LoadingScreenProps
       <div className="loading-screen__orb loading-screen__orb--pink" />
       <div className="loading-screen__orb loading-screen__orb--green" />
 
-      <div className="loading-screen__card">
+      <div className="loading-screen__card glass-panel">
         <p className="loading-screen__label">{label}</p>
         <div className="loading-screen__track" aria-hidden="true">
           <div

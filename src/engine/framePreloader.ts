@@ -1,12 +1,12 @@
 export interface LoadedFrame {
-  index: number; // 1-based frame number (1..43)
+  index: number; // 1-based image number (1..4)
   source: ImageBitmap | HTMLImageElement;
   width: number;
   height: number;
 }
 
-const rawFrameModules = import.meta.glob<string>(
-  '../../assets/frames/*.{png,jpg,jpeg,webp}',
+const rawStaticModules = import.meta.glob<string>(
+  ['../../assets/static/*.{png,jpg,jpeg,webp}', '!../../assets/static/img2.*'],
   {
     eager: true,
     query: '?url',
@@ -14,21 +14,21 @@ const rawFrameModules = import.meta.glob<string>(
   }
 );
 
-function parseFrameNumber(filePath: string): number {
+function parseAssetNumber(filePath: string): number {
   const filename = filePath.split('/').pop() ?? '';
   const match = filename.match(/(\d+)\.(?:png|jpe?g|webp)$/i);
   return match ? Number.parseInt(match[1], 10) : Number.POSITIVE_INFINITY;
 }
 
-/** Numerically ordered frame URLs (1.jpg .. 43.jpg) */
+/** Numerically ordered active static scene URLs (img1, img3, img4) */
 export const ORDERED_FRAME_URLS: { frameNumber: number; url: string }[] = Object.entries(
-  rawFrameModules
+  rawStaticModules
 )
   .map(([path, url]) => ({
-    frameNumber: parseFrameNumber(path),
+    frameNumber: parseAssetNumber(path),
     url,
   }))
-  .filter((entry) => Number.isFinite(entry.frameNumber))
+  .filter((entry) => Number.isFinite(entry.frameNumber) && entry.frameNumber !== 2)
   .sort((a, b) => a.frameNumber - b.frameNumber);
 
 async function decodeFrame(url: string, frameNumber: number): Promise<LoadedFrame> {
@@ -36,7 +36,7 @@ async function decodeFrame(url: string, frameNumber: number): Promise<LoadedFram
     try {
       const response = await fetch(url);
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status} fetching frame ${frameNumber}`);
+        throw new Error(`HTTP ${response.status} fetching scene ${frameNumber}`);
       }
       const blob = await response.blob();
       const bitmap = await createImageBitmap(blob);
@@ -64,35 +64,25 @@ async function decodeFrame(url: string, frameNumber: number): Promise<LoadedFram
 }
 
 /**
- * Preloads all frames up front in limited concurrent batches to keep memory/main-thread
- * smooth, reporting progress (0..1) after each decoded frame.
+ * Preloads the active static scene images up front and reports progress (0..1).
  */
 export async function preloadAllFrames(
   onProgress: (fraction: number, loaded: number, total: number) => void
 ): Promise<LoadedFrame[]> {
   const total = ORDERED_FRAME_URLS.length;
   if (total === 0) {
-    throw new Error('No frames found in ./assets/frames');
+    throw new Error('No images found in ./assets/static');
   }
 
-  const results = new Array<LoadedFrame>(total);
   let loadedCount = 0;
-  const concurrency = 12;
-  let cursor = 0;
-
-  async function worker() {
-    while (cursor < total) {
-      const slot = cursor++;
-      const { frameNumber, url } = ORDERED_FRAME_URLS[slot];
+  const results = await Promise.all(
+    ORDERED_FRAME_URLS.map(async ({ frameNumber, url }) => {
       const frame = await decodeFrame(url, frameNumber);
-      results[slot] = frame;
       loadedCount += 1;
       onProgress(loadedCount / total, loadedCount, total);
-    }
-  }
-
-  const workers = Array.from({ length: Math.min(concurrency, total) }, () => worker());
-  await Promise.all(workers);
+      return frame;
+    })
+  );
 
   return results;
 }

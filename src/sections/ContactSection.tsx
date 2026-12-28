@@ -91,7 +91,7 @@ export function ContactSection({
         className="contact-section__inner"
         style={{ transform: `translate3d(0, ${contentOffsetY}px, 0)` }}
       >
-        <div className="contact-card">
+        <div className="contact-card glass-panel glass-panel--interactive">
           <h2 className="contact-card__heading">
             {PORTFOLIO_CONTENT.contact.heading}
           </h2>
@@ -108,7 +108,7 @@ export function ContactSection({
                     href={social.href}
                     target={isMail ? undefined : '_blank'}
                     rel={isMail ? undefined : 'noreferrer noopener'}
-                    className="contact-social-btn"
+                    className="contact-social-btn glass-subcard"
                     tabIndex={isInteractive ? 0 : -1}
                   >
                     <span className="contact-social-btn__icon">
@@ -126,7 +126,7 @@ export function ContactSection({
 
           <button
             type="button"
-            className="contact-top-btn"
+            className="contact-top-btn glass-pill"
             onClick={onBackToTop}
             tabIndex={isInteractive ? 0 : -1}
           >
@@ -135,7 +135,7 @@ export function ContactSection({
           </button>
         </div>
 
-        <footer className="contact-footer">
+        <footer className="contact-footer glass-pill">
           <p>{PORTFOLIO_CONTENT.contact.footerNote}</p>
         </footer>
       </div>

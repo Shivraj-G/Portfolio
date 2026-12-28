@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SectionStopConfig } from './config/sections';
 import { PORTFOLIO_CONTENT } from './content';
 import {
   FrameCanvas,
@@ -8,13 +7,14 @@ import {
 } from './engine/FrameCanvas';
 import { preloadAllFrames, type LoadedFrame } from './engine/framePreloader';
 import { LoadingScreen } from './components/LoadingScreen';
-import { DebugOverlay } from './components/DebugOverlay';
+import { CherryBlossomCapsule } from './components/CherryBlossomCapsule';
 import { SectionNav } from './components/SectionNav';
+import { ButterflyCursor } from './components/ButterflyCursor';
+import { SakuraRain } from './components/SakuraRain';
+import { MinecraftNameTag } from './components/MinecraftNameTag';
 import { HomeSection } from './sections/HomeSection';
-import { AboutSection } from './sections/AboutSection';
 import { ProjectsSection } from './sections/ProjectsSection';
 import { SkillsSection } from './sections/SkillsSection';
-import { ContactSection } from './sections/ContactSection';
 import './App.css';
 
 export function App() {
@@ -23,6 +23,7 @@ export function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [telemetry, setTelemetry] = useState<EngineTelemetry | null>(null);
+  const [selectedProjectIndex, setSelectedProjectIndex] = useState(0);
 
   const engineRef = useRef<FrameEngineController | null>(null);
 
@@ -62,16 +63,11 @@ export function App() {
     setTelemetry(next);
   }, []);
 
-  const getSubStepCount = useCallback((stop: SectionStopConfig) => {
-    if (stop.id === 'projects') {
-      return PORTFOLIO_CONTENT.projects.items.length + 1;
-    }
-    return 1;
-  }, []);
-
   const renderedFrame = telemetry?.renderedFrame ?? 1;
   const skyTiltProgress = telemetry?.skyTiltProgress ?? 0;
   const reducedMotion = telemetry?.reducedMotion ?? false;
+  const isSkillsPageVisible =
+    isLoaded && (reducedMotion ? renderedFrame >= 2.5 : renderedFrame >= 2.62);
 
   return (
     <div className="app-shell">
@@ -91,7 +87,6 @@ export function App() {
         <FrameCanvas
           frames={frames}
           isReady={isLoaded}
-          getSubStepCount={getSubStepCount}
           onControllerReady={handleControllerReady}
           onTelemetry={handleTelemetry}
         />
@@ -103,19 +98,26 @@ export function App() {
         onSelectStop={(idx) => engineRef.current?.goToStop(idx, 0)}
       />
 
-      <DebugOverlay telemetry={telemetry} />
+      <CherryBlossomCapsule isReady={isSkillsPageVisible} />
+
+      <SakuraRain enabled={isLoaded} />
+
+      <ButterflyCursor enabled={isLoaded} />
+
+      <MinecraftNameTag
+        isReady={isLoaded}
+        renderedFrame={renderedFrame}
+        position={telemetry?.characterHeadPos ?? null}
+        reducedMotion={reducedMotion}
+      />
 
       <main className="stage-overlay">
         <HomeSection
           isReady={isLoaded}
           renderedFrame={renderedFrame}
           reducedMotion={reducedMotion}
+          thoughtPos={telemetry?.characterThoughtPos ?? null}
           onScrollToNext={() => engineRef.current?.stepBy(1)}
-        />
-        <AboutSection
-          isReady={isLoaded}
-          renderedFrame={renderedFrame}
-          reducedMotion={reducedMotion}
         />
         <ProjectsSection
           isReady={isLoaded}
@@ -123,21 +125,14 @@ export function App() {
           reducedMotion={reducedMotion}
           laptopScreenRect={telemetry?.laptopScreenRect ?? null}
           viewportWidth={telemetry?.viewport.width ?? 1280}
-          subStepIndex={telemetry?.subStepIndex ?? 0}
-          onSelectSubStep={(idx) => engineRef.current?.goToSubStep(idx)}
-          onNextSection={() => engineRef.current?.stepBy(1)}
+          selectedIndex={selectedProjectIndex}
+          onSelectProject={setSelectedProjectIndex}
         />
         <SkillsSection
           isReady={isLoaded}
           renderedFrame={renderedFrame}
           skyTiltProgress={skyTiltProgress}
           reducedMotion={reducedMotion}
-        />
-        <ContactSection
-          isReady={isLoaded}
-          skyTiltProgress={skyTiltProgress}
-          reducedMotion={reducedMotion}
-          onBackToTop={() => engineRef.current?.goToStop(0, 0)}
         />
       </main>
     </div>

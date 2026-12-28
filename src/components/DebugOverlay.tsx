@@ -66,14 +66,14 @@ export function DebugOverlay({ telemetry }: DebugOverlayProps) {
           <dt>State</dt>
           <dd>
             {telemetry.isTransitioning
-              ? `Auto-playing → ${telemetry.targetFrame}`
-              : `Held at frame ${telemetry.targetFrame}`}
+              ? `Gliding → scene ${telemetry.targetFrame}`
+              : `Held at scene ${telemetry.targetFrame}`}
           </dd>
 
           <dt>Progress</dt>
           <dd>{(telemetry.scrollProgress * 100).toFixed(1)}%</dd>
 
-          <dt>Rendered Frame</dt>
+          <dt>Scene</dt>
           <dd>
             {telemetry.renderedFrame.toFixed(2)} / {telemetry.totalFrames} (blend {(telemetry.blendFraction * 100).toFixed(0)}%)
           </dd>

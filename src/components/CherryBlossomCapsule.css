@@ -1,0 +1,285 @@
+/* Top-left cherry blossom branch & hanging capsule chain (shown on page 3) */
+.cherry-blossom-corner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 35;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 700ms var(--ease-dreamy),
+    visibility 700ms linear;
+}
+
+.cherry-blossom-corner.is-ready {
+  opacity: 1;
+  visibility: visible;
+}
+
+.cherry-blossom-corner__anchor {
+  position: relative;
+  width: clamp(200px, 20.5vw, 290px);
+  transform-origin: 0% 15%;
+  will-change: transform;
+  animation: cherryBranchSway 9.5s ease-in-out infinite;
+}
+
+.cherry-blossom-corner__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 18px rgba(18, 20, 26, 0.24));
+}
+
+.cherry-blossom-capsule-chain {
+  position: absolute;
+  left: 66.18%;
+  top: 47.4%;
+  width: clamp(102px, 9.8vw, 134px);
+  transform: translateX(-50%);
+  transform-origin: 50% 0%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: cherryCapsulePendulum 6.4s ease-in-out -1.2s infinite;
+}
+
+.cherry-blossom-capsule-node {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cherry-blossom-capsule-node.is-active {
+  z-index: 10;
+}
+
+.cherry-blossom-chain-link {
+  position: relative;
+  z-index: 0;
+  width: clamp(14px, 1.35vw, 18px);
+  height: clamp(16px, 1.65vw, 22px);
+  margin: -3px 0;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(12, 18, 28, 0.3));
+}
+
+.cherry-blossom-capsule-zone {
+  position: relative;
+  width: 100%;
+  z-index: 3;
+}
+
+.cherry-blossom-capsule-trigger,
+.cherry-blossom-capsule-static {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.cherry-blossom-capsule-trigger {
+  cursor: pointer;
+}
+
+.cherry-blossom-capsule-trigger:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.cherry-blossom-pill-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.44 / 1;
+  border-radius: 999px;
+  filter: drop-shadow(0 6px 12px rgba(12, 18, 28, 0.28));
+  transition:
+    filter 220ms ease,
+    transform 220ms var(--ease-dreamy);
+}
+
+.cherry-blossom-capsule-trigger:hover .cherry-blossom-pill-frame,
+.cherry-blossom-capsule-zone.is-open .cherry-blossom-pill-frame {
+  filter: drop-shadow(0 10px 18px rgba(12, 18, 28, 0.36)) brightness(1.05);
+  transform: translateY(-1px) scale(1.025);
+}
+
+.cherry-blossom-app-badge {
+  position: absolute;
+  right: calc(100% + 9px);
+  top: 50%;
+  width: clamp(22px, 2.25vw, 30px);
+  height: clamp(22px, 2.25vw, 30px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 4px 10px rgba(12, 18, 28, 0.34));
+  transition:
+    transform 220ms var(--ease-dreamy),
+    filter 220ms ease;
+}
+
+.cherry-blossom-app-badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cherry-blossom-capsule-trigger:hover .cherry-blossom-app-badge,
+.cherry-blossom-capsule-zone.is-open .cherry-blossom-app-badge {
+  filter: drop-shadow(0 6px 14px rgba(12, 18, 28, 0.44)) brightness(1.06);
+  transform: translateY(calc(-50% - 1px)) scale(1.08);
+}
+
+.cherry-blossom-pill-img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Transparent hover bridge beside Spotify capsule into glass embed frame */
+.cherry-blossom-embed {
+  position: absolute;
+  left: calc(100% - 6px);
+  top: -28px;
+  width: min(320px, calc(100vw - 260px));
+  padding-left: 14px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-6px) scale(0.98);
+  transform-origin: top left;
+  transition:
+    opacity 220ms var(--ease-dreamy),
+    transform 240ms var(--ease-dreamy),
+    visibility 220ms linear;
+}
+
+.cherry-blossom-embed--card {
+  top: -38px;
+  width: min(290px, calc(100vw - 260px));
+}
+
+.cherry-blossom-embed--portrait {
+  top: -64px;
+  width: min(232px, calc(100vw - 260px));
+}
+
+.cherry-blossom-embed.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+}
+
+.cherry-blossom-embed__frame {
+  padding: 6px;
+  border-radius: 18px;
+}
+
+.cherry-blossom-embed__card-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+@keyframes cherryBranchSway {
+  0%,
+  100% {
+    transform: rotate(-0.5deg) translate3d(0, 0, 0);
+  }
+  45% {
+    transform: rotate(0.9deg) translate3d(1px, 1px, 0);
+  }
+}
+
+@keyframes cherryCapsulePendulum {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(1.3deg);
+  }
+}
+
+@media (max-width: 767px) {
+  .cherry-blossom-corner {
+    top: -4px;
+  }
+
+  .cherry-blossom-corner__anchor {
+    width: 126px;
+  }
+
+  .cherry-blossom-capsule-chain {
+    width: 68px;
+  }
+
+  .cherry-blossom-chain-link {
+    width: 10px;
+    height: 11px;
+    margin: -2px 0;
+  }
+
+  .cherry-blossom-app-badge {
+    right: calc(100% + 5px);
+    width: 18px;
+    height: 18px;
+  }
+
+  .cherry-blossom-embed {
+    left: calc(100% + 4px);
+    top: -8px;
+    padding-left: 10px;
+    padding-top: 0;
+    width: min(270px, calc(100vw - 134px));
+    transform: translateX(-6px) scale(0.98);
+  }
+
+  .cherry-blossom-embed--card {
+    top: -20px;
+    width: min(240px, calc(100vw - 134px));
+  }
+
+  .cherry-blossom-embed--portrait {
+    top: -42px;
+    width: min(192px, calc(100vw - 134px));
+  }
+
+  .cherry-blossom-embed.is-open {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cherry-blossom-corner {
+    transition:
+      opacity 180ms linear,
+      visibility 180ms linear;
+  }
+
+  .cherry-blossom-corner__anchor,
+  .cherry-blossom-capsule-chain {
+    animation: none;
+  }
+
+  .cherry-blossom-embed {
+    transition: opacity 140ms linear;
+    transform: none;
+  }
+}

@@ -1,15 +1,18 @@
+import thoughtImg from '../../assets/thought.png';
 import { PORTFOLIO_CONTENT } from '../content';
+import { GlassVines } from '../components/GlassVines';
 import './HomeSection.css';
 
 interface HomeSectionProps {
   isReady: boolean;
   renderedFrame: number;
   reducedMotion: boolean;
+  thoughtPos: { x: number; y: number } | null;
   onScrollToNext: () => void;
 }
 
-const FADE_START_FRAME = 17.5;
-const FADE_END_FRAME = 34.0;
+const FADE_START_FRAME = 1.02;
+const FADE_END_FRAME = 1.45;
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
@@ -19,13 +22,14 @@ export function HomeSection({
   isReady,
   renderedFrame,
   reducedMotion,
+  thoughtPos,
   onScrollToNext,
 }: HomeSectionProps) {
   const fadeProgress = clamp01(
     (renderedFrame - FADE_START_FRAME) / (FADE_END_FRAME - FADE_START_FRAME)
   );
   const scrollOpacity = reducedMotion
-    ? renderedFrame < 26
+    ? renderedFrame < 1.5
       ? 1
       : 0
     : 1 - fadeProgress;
@@ -47,15 +51,32 @@ export function HomeSection({
     >
       <div className="home-section__scrim" aria-hidden="true" />
 
-      <div className="home-section__card">
-        <div className="home-section__accent-dot" aria-hidden="true" />
+      <div className="home-section__card glass-panel glass-panel--interactive">
+        <GlassVines variant="home" />
         <h1 className="home-section__name">{PORTFOLIO_CONTENT.home.name}</h1>
         <p className="home-section__tagline">{PORTFOLIO_CONTENT.home.tagline}</p>
       </div>
 
+      {thoughtPos && (
+        <div
+          className="home-thought-anchor"
+          aria-hidden="true"
+          style={{
+            transform: `translate3d(${thoughtPos.x}px, ${thoughtPos.y}px, 0)`,
+          }}
+        >
+          <img
+            src={thoughtImg}
+            alt="Everything that is real was imagined first."
+            className="home-thought__img"
+            decoding="async"
+          />
+        </div>
+      )}
+
       <button
         type="button"
-        className="home-section__scroll-hint"
+        className="home-section__scroll-hint glass-pill"
         onClick={onScrollToNext}
         tabIndex={isInteractive ? 0 : -1}
       >

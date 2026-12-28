@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import {
+  CHARACTER_NAMETAG,
+  CHARACTER_THOUGHT,
   GESTURE_COOLDOWN_MS,
-  INTRO_DURATION,
-  INTRO_START_FRAME,
   LAPTOP_SCREEN_RECT,
   SECTIONS,
   STEP_TRANSITION_EASE,
@@ -13,6 +13,7 @@ import {
 import {
   computeCoverRect,
   mapFrameRectToViewport,
+  type CoverRect,
   type PixelRect,
 } from './coverMath';
 import type { LoadedFrame } from './framePreloader';
@@ -24,7 +25,7 @@ export interface EngineTelemetry {
   subStepCount: number;
   section: SectionStopConfig;
   isTransitioning: boolean;
-  scrollProgress: number; // 0..1 across total frame span
+  scrollProgress: number; // 0..1 across total scene span
   targetFrame: number; // 1-based (1..totalFrames)
   renderedFrame: number; // 1-based continuous (1..totalFrames)
   totalFrames: number;
@@ -32,6 +33,8 @@ export interface EngineTelemetry {
   skyTiltProgress: number; // 0..1 for final upward sky treatment
   focalPoint: FocalPoint;
   laptopScreenRect: PixelRect;
+  characterHeadPos: { x: number; y: number } | null;
+  characterThoughtPos: { x: number; y: number } | null;
   viewport: { width: number; height: number; dpr: number };
   reducedMotion: boolean;
   isMobile: boolean;
@@ -49,6 +52,92 @@ interface FrameCanvasProps {
   getSubStepCount?: (stop: SectionStopConfig) => number;
   onControllerReady?: (controller: FrameEngineController) => void;
   onTelemetry?: (telemetry: EngineTelemetry) => void;
+}
+
+function clamp01(v: number): number {
+  return Math.min(1, Math.max(0, v));
+}
+
+function smoothstep01(t: number): number {
+  const c = clamp01(t);
+  return c * c * (3 - 2 * c);
+}
+
+interface LayerCamera {
+  scale: number;
+  focalX: number;
+  focalY: number;
+}
+
+function getTransitionCameras(
+  baseIdx: number,
+  frac: number,
+  focal: FocalPoint,
+  reducedMotion: boolean
+): { outgoing: LayerCamera; incoming: LayerCamera } {
+  if (reducedMotion || frac <= 0.001 || frac >= 0.999) {
+    return {
+      outgoing: { scale: 1, focalX: focal.x, focalY: focal.y },
+      incoming: { scale: 1, focalX: focal.x, focalY: focal.y },
+    };
+  }
+
+  const e = smoothstep01(frac);
+
+  if (baseIdx === 0) {
+    // img1 -> img3: gentle forward settle onto laptop
+    return {
+      outgoing: {
+        scale: 1 + 0.05 * e,
+        focalX: clamp01(focal.x + 0.05 * e),
+        focalY: clamp01(focal.y + 0.06 * e),
+      },
+      incoming: {
+        scale: 1 + 0.04 * (1 - e),
+        focalX: focal.x,
+        focalY: clamp01(focal.y - 0.04 * (1 - e)),
+      },
+    };
+  }
+
+  // img3 -> img4: gentle upward glide into meadow vista
+  return {
+    outgoing: {
+      scale: 1 + 0.05 * e,
+      focalX: focal.x,
+      focalY: clamp01(focal.y - 0.1 * e),
+    },
+    incoming: {
+      scale: 1 + 0.04 * (1 - e),
+      focalX: focal.x,
+      focalY: clamp01(focal.y + 0.05 * (1 - e)),
+    },
+  };
+}
+
+function computeCameraCoverRect(
+  srcW: number,
+  srcH: number,
+  viewW: number,
+  viewH: number,
+  cam: LayerCamera
+): CoverRect {
+  const base = computeCoverRect(srcW, srcH, viewW, viewH, {
+    x: cam.focalX,
+    y: cam.focalY,
+  });
+  const scaledW = base.drawW * cam.scale;
+  const scaledH = base.drawH * cam.scale;
+  const overflowX = Math.max(0, scaledW - viewW);
+  const overflowY = Math.max(0, scaledH - viewH);
+
+  return {
+    drawX: -overflowX * cam.focalX,
+    drawY: -overflowY * cam.focalY,
+    drawW: scaledW,
+    drawH: scaledH,
+    scale: base.scale * cam.scale,
+  };
 }
 
 export function FrameCanvas({
@@ -91,7 +180,7 @@ export function FrameCanvas({
       : firstStop.desktopFocalPoint;
 
     const animState = {
-      frameIndex: Math.max(0, Math.min(frames.length - 1, INTRO_START_FRAME - 1)),
+      frameIndex: 0, // 0..frames.length - 1
       focalX: initialFocal.x,
       focalY: initialFocal.y,
       skyTilt: 0,
@@ -117,11 +206,16 @@ export function FrameCanvas({
 
     const applySkyWrapTransform = () => {
       if (!wrapRef.current) return;
-      const tilt = reducedMotion ? 0 : Math.min(1, Math.max(0, animState.skyTilt));
-      wrapRef.current.style.transform = `scale(${1 + tilt * 0.18})`;
+      const tilt = reducedMotion ? 0 : clamp01(animState.skyTilt);
+      wrapRef.current.style.transform = `scale(${1 + tilt * 0.05})`;
     };
 
-    const emitTelemetry = (cover: ReturnType<typeof computeCoverRect>, frac: number) => {
+    const emitTelemetry = (
+      cover: CoverRect,
+      characterHeadPos: { x: number; y: number } | null,
+      characterThoughtPos: { x: number; y: number } | null,
+      frac: number
+    ) => {
       const targetStop = SECTIONS[currentStopIndex];
       const maxIdx = Math.max(1, frames.length - 1);
       onTelemetryRef.current?.({
@@ -139,6 +233,8 @@ export function FrameCanvas({
         skyTiltProgress: animState.skyTilt,
         focalPoint: { x: animState.focalX, y: animState.focalY },
         laptopScreenRect: mapFrameRectToViewport(cover, LAPTOP_SCREEN_RECT),
+        characterHeadPos,
+        characterThoughtPos,
         viewport: { width: viewW, height: viewH, dpr },
         reducedMotion,
         isMobile,
@@ -149,51 +245,97 @@ export function FrameCanvas({
       const clampedPos = Math.max(0, Math.min(frames.length - 1, animState.frameIndex));
       const baseIdx = Math.floor(clampedPos);
       const nextIdx = Math.min(frames.length - 1, Math.ceil(clampedPos));
-      const frac = reducedMotion ? 0 : clampedPos - baseIdx;
+      const rawFrac = reducedMotion ? 0 : clampedPos - baseIdx;
+      const blendFrac = smoothstep01(rawFrac);
       const focal: FocalPoint = { x: animState.focalX, y: animState.focalY };
 
+      const cams = getTransitionCameras(
+        baseIdx,
+        rawFrac,
+        focal,
+        reducedMotion
+      );
+
       const baseFrame = frames[baseIdx];
-      const cover = computeCoverRect(
+      const outCover = computeCameraCoverRect(
         baseFrame.width,
         baseFrame.height,
         viewW,
         viewH,
-        focal
+        cams.outgoing
       );
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#fdf8f5';
+      ctx.fillStyle = '#f8faf8';
       ctx.fillRect(0, 0, viewW, viewH);
 
       ctx.drawImage(
         baseFrame.source,
-        cover.drawX,
-        cover.drawY,
-        cover.drawW,
-        cover.drawH
+        outCover.drawX,
+        outCover.drawY,
+        outCover.drawW,
+        outCover.drawH
       );
 
-      if (frac > 0.004 && nextIdx !== baseIdx) {
-        const nextFrame = frames[nextIdx];
-        const nextCover =
-          nextFrame.width === baseFrame.width && nextFrame.height === baseFrame.height
-            ? cover
-            : computeCoverRect(nextFrame.width, nextFrame.height, viewW, viewH, focal);
+      let activeCover = outCover;
 
-        ctx.globalAlpha = frac;
+      if (blendFrac > 0.002 && nextIdx !== baseIdx) {
+        const nextFrame = frames[nextIdx];
+        const inCover = computeCameraCoverRect(
+          nextFrame.width,
+          nextFrame.height,
+          viewW,
+          viewH,
+          cams.incoming
+        );
+
+        ctx.globalAlpha = blendFrac;
         ctx.drawImage(
           nextFrame.source,
-          nextCover.drawX,
-          nextCover.drawY,
-          nextCover.drawW,
-          nextCover.drawH
+          inCover.drawX,
+          inCover.drawY,
+          inCover.drawW,
+          inCover.drawH
         );
         ctx.globalAlpha = 1;
+
+        if (blendFrac > 0.5) {
+          activeCover = inCover;
+        }
       }
 
+      // Track character head & thought anchors on img1 (idx 0)
+      let characterHeadPos: { x: number; y: number } | null = null;
+      let characterThoughtPos: { x: number; y: number } | null = null;
+      if (clampedPos <= 0.5) {
+        characterHeadPos = {
+          x: outCover.drawX + CHARACTER_NAMETAG.frame1Anchor.x * outCover.drawW,
+          y: outCover.drawY + CHARACTER_NAMETAG.frame1Anchor.y * outCover.drawH,
+        };
+        characterThoughtPos = {
+          x: outCover.drawX + CHARACTER_THOUGHT.anchor.x * outCover.drawW,
+          y: outCover.drawY + CHARACTER_THOUGHT.anchor.y * outCover.drawH,
+        };
+      }
+
+      // Compute exact unscaled laptop rect for img3 (active index 1) so overlay locks cleanly
+      const laptopFrame = frames[Math.min(1, frames.length - 1)];
+      const laptopCover =
+        baseIdx === 1 && rawFrac <= 0.001
+          ? activeCover
+          : computeCoverRect(
+              laptopFrame.width,
+              laptopFrame.height,
+              viewW,
+              viewH,
+              getStopFocal(SECTIONS[Math.min(1, SECTIONS.length - 1)])
+            );
+
       applySkyWrapTransform();
-      emitTelemetry(cover, frac);
+      emitTelemetry(laptopCover, characterHeadPos, characterThoughtPos, blendFrac);
     };
 
     const resizeCanvas = () => {
@@ -216,36 +358,7 @@ export function FrameCanvas({
     };
 
     const playIntro = () => {
-      const targetFrameIdx = Math.max(
-        0,
-        Math.min(frames.length - 1, firstStop.stopFrame - 1)
-      );
-      const targetFocal = getStopFocal(firstStop);
-
-      if (reducedMotion || Math.abs(animState.frameIndex - targetFrameIdx) < 0.01) {
-        animState.frameIndex = targetFrameIdx;
-        animState.focalX = targetFocal.x;
-        animState.focalY = targetFocal.y;
-        drawFrame();
-        return;
-      }
-
-      isTransitioning = true;
-      activeTween?.kill();
-      activeTween = gsap.to(animState, {
-        frameIndex: targetFrameIdx,
-        focalX: targetFocal.x,
-        focalY: targetFocal.y,
-        duration: INTRO_DURATION,
-        ease: 'power2.out',
-        onUpdate: drawFrame,
-        onComplete: () => {
-          isTransitioning = false;
-          activeTween = null;
-          cooldownUntil = performance.now() + GESTURE_COOLDOWN_MS;
-          drawFrame();
-        },
-      });
+      drawFrame();
     };
 
     introTriggerRef.current = playIntro;
@@ -274,7 +387,7 @@ export function FrameCanvas({
         Math.min(frames.length - 1, targetStop.stopFrame - 1)
       );
       const targetFocal = getStopFocal(targetStop);
-      const targetSkyTilt = targetStop.id === 'contact' ? 1 : 0;
+      const targetSkyTilt = 0;
 
       activeTween?.kill();
 
@@ -288,7 +401,6 @@ export function FrameCanvas({
         return;
       }
 
-      // Use destination stop's duration when advancing, or source stop's when reversing
       const duration =
         nextIndex > prevIndex
           ? targetStop.transitionDuration
@@ -437,8 +549,8 @@ export function FrameCanvas({
 
     const handleMotionChange = (e: MediaQueryListEvent) => {
       reducedMotion = e.matches;
-      if (reducedMotion && activeTween) {
-        activeTween.progress(1);
+      if (reducedMotion) {
+        activeTween?.progress(1);
       }
       drawFrame();
     };
@@ -468,7 +580,6 @@ export function FrameCanvas({
     };
   }, [frames]);
 
-  // Trigger the opening 1 -> 7 auto-scroll once the loading screen hides
   useEffect(() => {
     if (isReady && !hasPlayedIntroRef.current && introTriggerRef.current) {
       hasPlayedIntroRef.current = true;

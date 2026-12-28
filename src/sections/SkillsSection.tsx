@@ -1,3 +1,6 @@
+import { useState, type CSSProperties } from 'react';
+import inventoryBgImg from '../../assets/inventory.png';
+import { TechInventoryIcon } from '../components/TechInventoryIcon';
 import { PORTFOLIO_CONTENT } from '../content';
 import './SkillsSection.css';
 
@@ -8,8 +11,17 @@ interface SkillsSectionProps {
   reducedMotion: boolean;
 }
 
-const ENTER_START = 184.0;
-const ENTER_END = 201.0;
+interface InventoryItem {
+  name: string;
+  category: string;
+}
+
+const ENTER_START = 2.58;
+const ENTER_END = 3.0;
+const GRID_COLUMNS = 9;
+const MAIN_ROWS = 5;
+const MAIN_SLOT_COUNT = MAIN_ROWS * GRID_COLUMNS; // 5 rows x 9 columns (upper green grid)
+const HOTBAR_SLOT_COUNT = GRID_COLUMNS; // 1 row x 9 columns (6th row / hotbar)
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
@@ -21,11 +33,13 @@ export function SkillsSection({
   skyTiltProgress,
   reducedMotion,
 }: SkillsSectionProps) {
+  const [activeSlotIndex, setActiveSlotIndex] = useState<number | null>(null);
+
   let visibility = 0;
   let offsetY = 0;
 
   if (reducedMotion) {
-    visibility = renderedFrame >= 194.0 && skyTiltProgress < 0.5 ? 1 : 0;
+    visibility = renderedFrame >= 2.5 && skyTiltProgress < 0.5 ? 1 : 0;
   } else if (renderedFrame >= ENTER_START) {
     const enterT = clamp01((renderedFrame - ENTER_START) / (ENTER_END - ENTER_START));
     const exitT = clamp01(skyTiltProgress / 0.45);
@@ -34,15 +48,92 @@ export function SkillsSection({
   }
 
   const isInteractive = isReady && visibility > 0.15;
-  const chipsRevealed = isReady && renderedFrame >= 191.0 && skyTiltProgress < 0.35;
+  const itemsRevealed = isReady && renderedFrame >= 2.74 && skyTiltProgress < 0.35;
 
-  let chipRunningIndex = 0;
+  type IndexedInventoryItem = InventoryItem & { order: number };
+
+  const mainSlots: Array<IndexedInventoryItem | null> = Array.from(
+    { length: MAIN_SLOT_COUNT },
+    () => null,
+  );
+
+  const hotbarSlots: Array<IndexedInventoryItem | null> = Array.from(
+    { length: HOTBAR_SLOT_COUNT },
+    () => null,
+  );
+
+  let runningOrder = 0;
+  PORTFOLIO_CONTENT.skills.techGroups.forEach((group, rowIdx) => {
+    group.items.forEach((name, colIdx) => {
+      if (colIdx >= GRID_COLUMNS) return;
+
+      if (rowIdx < MAIN_ROWS) {
+        mainSlots[rowIdx * GRID_COLUMNS + colIdx] = {
+          name,
+          category: group.category,
+          order: runningOrder,
+        };
+        runningOrder += 1;
+      } else if (rowIdx === MAIN_ROWS) {
+        hotbarSlots[colIdx] = {
+          name,
+          category: group.category,
+          order: runningOrder,
+        };
+        runningOrder += 1;
+      }
+    });
+  });
+
+  const activeItem =
+    activeSlotIndex === null
+      ? null
+      : activeSlotIndex < MAIN_SLOT_COUNT
+        ? (mainSlots[activeSlotIndex] ?? null)
+        : (hotbarSlots[activeSlotIndex - MAIN_SLOT_COUNT] ?? null);
+
+  const renderSlot = (
+    item: IndexedInventoryItem | null,
+    slotIdx: number,
+    emptyKey: string,
+    extraClass = '',
+  ) => {
+    if (!item) {
+      return (
+        <div
+          key={emptyKey}
+          className={`inventory-slot inventory-slot--empty ${extraClass}`.trim()}
+          aria-hidden="true"
+        />
+      );
+    }
+
+    const delayMs = reducedMotion ? 0 : item.order * 35;
+    const isActive = activeSlotIndex === slotIdx;
+
+    return (
+      <button
+        key={`${item.category}-${item.name}`}
+        type="button"
+        className={`inventory-slot inventory-slot--filled ${extraClass} ${isActive ? 'is-active' : ''}`.trim()}
+        style={{ '--slot-delay': `${delayMs}ms` } as CSSProperties}
+        aria-label={`${item.name} (${item.category})`}
+        onMouseEnter={() => setActiveSlotIndex(slotIdx)}
+        onFocus={() => setActiveSlotIndex(slotIdx)}
+        onBlur={() => setActiveSlotIndex((prev) => (prev === slotIdx ? null : prev))}
+        onClick={() => setActiveSlotIndex(slotIdx)}
+      >
+        <TechInventoryIcon name={item.name} />
+        <span className="inventory-slot__label">{item.name}</span>
+      </button>
+    );
+  };
 
   return (
     <section
       id="skills"
-      className={`skills-section ${chipsRevealed ? 'skills-section--revealed' : ''}`}
-      aria-label="Skills and Plans"
+      className={`skills-section ${itemsRevealed ? 'skills-section--revealed' : ''}`}
+      aria-label="Skills Inventory"
       aria-hidden={!isInteractive}
       style={{
         opacity: isReady ? visibility : 0,
@@ -52,92 +143,44 @@ export function SkillsSection({
     >
       <div className="skills-section__scrim" aria-hidden="true" />
 
-      <div className="skills-section__grid">
-        {/* Card 1: Tech Stack */}
-        <article className="skills-card">
-          <header className="skills-card__header">
-            <span className="skills-card__eyebrow">Toolkit</span>
-            <h2 className="skills-card__title">
-              {PORTFOLIO_CONTENT.skills.techStackTitle}
-            </h2>
-          </header>
+      <div
+        className="skills-inventory"
+        onMouseLeave={() => setActiveSlotIndex(null)}
+      >
+        <img
+          src={inventoryBgImg}
+          alt="Botanical Minecraft-style skills inventory"
+          className="skills-inventory__frame"
+          decoding="async"
+        />
 
-          <div className="skills-groups">
-            {PORTFOLIO_CONTENT.skills.techGroups.map((group) => (
-              <div key={group.category} className="skills-group">
-                <h3 className="skills-group__label">{group.category}</h3>
-                <ul className="skills-chips">
-                  {group.items.map((item) => {
-                    const delayMs = reducedMotion ? 0 : chipRunningIndex * 38;
-                    chipRunningIndex += 1;
-                    return (
-                      <li
-                        key={item}
-                        className="skills-chip"
-                        style={{ transitionDelay: `${delayMs}ms` }}
-                      >
-                        <span className="skills-chip__dot" aria-hidden="true" />
-                        {item}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+        {/* Upper 5x9 Inventory Blocks */}
+        <div
+          className="skills-inventory__grid skills-inventory__grid--main"
+          role="grid"
+          aria-label="Tech Stack Inventory"
+        >
+          {mainSlots.map((item, idx) => renderSlot(item, idx, `main-empty-${idx}`))}
+        </div>
+
+        {/* Lower 1x9 Hotbar Blocks (6th Row) */}
+        <div
+          className="skills-inventory__grid skills-inventory__grid--hotbar"
+          role="grid"
+          aria-label="Tools Inventory"
+        >
+          {hotbarSlots.map((item, idx) =>
+            renderSlot(item, MAIN_SLOT_COUNT + idx, `hotbar-empty-${idx}`, 'inventory-slot--hotbar'),
+          )}
+        </div>
+
+        {/* Floating slot inspection badge */}
+        {activeItem && (
+          <div className="inventory-tooltip" role="status" aria-live="polite">
+            <span className="inventory-tooltip__category">{activeItem.category}</span>
+            <span className="inventory-tooltip__name">{activeItem.name}</span>
           </div>
-        </article>
-
-        {/* Card 2: Currently Learning / In Progress */}
-        <article className="skills-card">
-          <header className="skills-card__header">
-            <span className="skills-card__eyebrow skills-card__eyebrow--pink">
-              {PORTFOLIO_CONTENT.skills.learningSubtitle}
-            </span>
-            <h2 className="skills-card__title">
-              {PORTFOLIO_CONTENT.skills.learningTitle}
-            </h2>
-          </header>
-
-          <ul className="learning-list">
-            {PORTFOLIO_CONTENT.skills.learningItems.map((item, idx) => {
-              const delayMs = reducedMotion ? 0 : idx * 75;
-              const statusClass = item.status.toLowerCase();
-              return (
-                <li
-                  key={item.topic}
-                  className="learning-item"
-                  style={{ transitionDelay: `${delayMs}ms` }}
-                >
-                  <div className="learning-item__top">
-                    <span className="learning-item__topic">{item.topic}</span>
-                    <span
-                      className={`learning-item__status learning-item__status--${statusClass}`}
-                    >
-                      {item.status}
-                    </span>
-                  </div>
-                  <p className="learning-item__detail">{item.detail}</p>
-                  <div
-                    className="learning-item__bar"
-                    role="progressbar"
-                    aria-valuenow={item.progress}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`${item.topic} progress`}
-                  >
-                    <div
-                      className="learning-item__fill"
-                      style={{
-                        width: chipsRevealed ? `${item.progress}%` : '0%',
-                        transitionDelay: `${delayMs + 100}ms`,
-                      }}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </article>
+        )}
       </div>
     </section>
   );

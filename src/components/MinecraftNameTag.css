@@ -1,0 +1,63 @@
+.mc-nametag-anchor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 15;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+  transition: opacity 180ms ease-out;
+}
+
+.mc-nametag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.42rem 0.85rem 0.46rem;
+  background: rgba(16, 16, 16, 0.56);
+  border-radius: 1px;
+  transform: translate(-50%, -100%);
+  animation: mcTagBob 3.4s ease-in-out infinite;
+}
+
+.mc-nametag__glyphs {
+  display: block;
+  width: clamp(92px, 8vw, 114px);
+  height: auto;
+}
+
+.mc-nametag__a11y {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes mcTagBob {
+  0%,
+  100% {
+    transform: translate(-50%, -100%) translateY(0px);
+  }
+  50% {
+    transform: translate(-50%, -100%) translateY(-4px);
+  }
+}
+
+@media (max-width: 767px) {
+  .mc-nametag {
+    padding: 0.34rem 0.68rem 0.38rem;
+  }
+
+  .mc-nametag__glyphs {
+    width: 82px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-nametag {
+    animation: none;
+  }
+}

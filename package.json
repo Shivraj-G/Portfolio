@@ -12,7 +12,8 @@
     "gsap": "^3.12.7",
     "lenis": "^1.1.20",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "sakura-js": "^1.2.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.10",

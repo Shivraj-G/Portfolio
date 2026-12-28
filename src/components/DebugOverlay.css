@@ -1,6 +1,6 @@
 .debug-overlay {
   position: fixed;
-  top: 1rem;
+  bottom: 1rem;
   left: 1rem;
   z-index: 90;
   width: min(310px, calc(100vw - 2rem));
@@ -74,7 +74,7 @@
 
 .debug-pill {
   position: fixed;
-  top: 1rem;
+  bottom: 1rem;
   left: 1rem;
   z-index: 90;
   padding: 0.35rem 0.7rem;
