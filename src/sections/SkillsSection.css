@@ -236,3 +236,9 @@
     transform: none;
   }
 }
+@media (max-width: 767px) {
+  .skills-inventory { width: 114vw; flex-shrink: 0; }
+  .inventory-slot { padding: 0; }
+  .inventory-slot__icon { width: 22px; height: 22px; }
+  .inventory-slot__label { display: none; }
+}

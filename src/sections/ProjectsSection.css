@@ -534,3 +534,10 @@
     transform: none;
   }
 }
+@media (max-width: 767px) {
+  .glass-vines--projects { display: none; }
+  .projects-card__sub { display: none; }
+  .projects-card,
+  .projects-card.projects-card--top-row { justify-content: center; }
+  .projects-card__title { font-size: 0.88rem; }
+}
