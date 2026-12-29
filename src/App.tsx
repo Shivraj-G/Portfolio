@@ -11,7 +11,6 @@ import { CherryBlossomCapsule } from './components/CherryBlossomCapsule';
 import { SectionNav } from './components/SectionNav';
 import { ButterflyCursor } from './components/ButterflyCursor';
 import { SakuraRain } from './components/SakuraRain';
-import { MinecraftNameTag } from './components/MinecraftNameTag';
 import { HomeSection } from './sections/HomeSection';
 import { ProjectsSection } from './sections/ProjectsSection';
 import { SkillsSection } from './sections/SkillsSection';
@@ -104,26 +103,19 @@ export function App() {
 
       <ButterflyCursor enabled={isLoaded} />
 
-      <MinecraftNameTag
-        isReady={isLoaded}
-        renderedFrame={renderedFrame}
-        position={telemetry?.characterHeadPos ?? null}
-        reducedMotion={reducedMotion}
-      />
-
       <main className="stage-overlay">
         <HomeSection
           isReady={isLoaded}
           renderedFrame={renderedFrame}
           reducedMotion={reducedMotion}
-          thoughtPos={telemetry?.characterThoughtPos ?? null}
+          homeDeskY={telemetry?.homeDeskY ?? null}
           onScrollToNext={() => engineRef.current?.stepBy(1)}
         />
         <ProjectsSection
           isReady={isLoaded}
           renderedFrame={renderedFrame}
           reducedMotion={reducedMotion}
-          laptopScreenRect={telemetry?.laptopScreenRect ?? null}
+          projectsDeskY={telemetry?.projectsDeskY ?? null}
           viewportWidth={telemetry?.viewport.width ?? 1280}
           selectedIndex={selectedProjectIndex}
           onSelectProject={setSelectedProjectIndex}

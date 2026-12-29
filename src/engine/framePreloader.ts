@@ -1,35 +1,20 @@
+import img1BgUrl from '../../assets/static/img1bg.png';
+import img2ProjectsUrl from '../../assets/static/img2projectslid.png';
+import img4Url from '../../assets/static/img4.png';
+
 export interface LoadedFrame {
-  index: number; // 1-based image number (1..4)
+  index: number; // 1-based scene number (1..3)
   source: ImageBitmap | HTMLImageElement;
   width: number;
   height: number;
 }
 
-const rawStaticModules = import.meta.glob<string>(
-  ['../../assets/static/*.{png,jpg,jpeg,webp}', '!../../assets/static/img2.*'],
-  {
-    eager: true,
-    query: '?url',
-    import: 'default',
-  }
-);
-
-function parseAssetNumber(filePath: string): number {
-  const filename = filePath.split('/').pop() ?? '';
-  const match = filename.match(/(\d+)\.(?:png|jpe?g|webp)$/i);
-  return match ? Number.parseInt(match[1], 10) : Number.POSITIVE_INFINITY;
-}
-
-/** Numerically ordered active static scene URLs (img1, img3, img4) */
-export const ORDERED_FRAME_URLS: { frameNumber: number; url: string }[] = Object.entries(
-  rawStaticModules
-)
-  .map(([path, url]) => ({
-    frameNumber: parseAssetNumber(path),
-    url,
-  }))
-  .filter((entry) => Number.isFinite(entry.frameNumber) && entry.frameNumber !== 2)
-  .sort((a, b) => a.frameNumber - b.frameNumber);
+/** Ordered active static scene URLs (img1bg, img2projectslid, img4) */
+export const ORDERED_FRAME_URLS: { frameNumber: number; url: string }[] = [
+  { frameNumber: 1, url: img1BgUrl },
+  { frameNumber: 2, url: img2ProjectsUrl },
+  { frameNumber: 3, url: img4Url },
+];
 
 async function decodeFrame(url: string, frameNumber: number): Promise<LoadedFrame> {
   if (typeof createImageBitmap === 'function') {
@@ -70,11 +55,8 @@ export async function preloadAllFrames(
   onProgress: (fraction: number, loaded: number, total: number) => void
 ): Promise<LoadedFrame[]> {
   const total = ORDERED_FRAME_URLS.length;
-  if (total === 0) {
-    throw new Error('No images found in ./assets/static');
-  }
-
   let loadedCount = 0;
+
   const results = await Promise.all(
     ORDERED_FRAME_URLS.map(async ({ frameNumber, url }) => {
       const frame = await decodeFrame(url, frameNumber);

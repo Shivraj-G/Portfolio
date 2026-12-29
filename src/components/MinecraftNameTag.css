@@ -1,11 +1,11 @@
 .mc-nametag-anchor {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 15;
+  position: absolute;
+  left: 61.39%;
+  top: -2%;
+  z-index: 3;
   pointer-events: none;
   user-select: none;
-  will-change: transform, opacity;
+  will-change: opacity;
   transition: opacity 180ms ease-out;
 }
 
@@ -52,7 +52,7 @@
   }
 
   .mc-nametag__glyphs {
-    width: 82px;
+    width: clamp(66px, 18vw, 82px);
   }
 }
 

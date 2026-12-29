@@ -2,10 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ProjectItem } from '../content';
 import './BehindBuildWindow.css';
 
+interface BehindBuildSearchBarProps {
+  isOpen: boolean;
+  isInteractive: boolean;
+  onOpen: () => void;
+}
+
 interface BehindBuildWindowProps {
   projects: ProjectItem[];
   activeProjectIndex: number;
-  isInteractive: boolean;
+  isOpen: boolean;
+  onClose: () => void;
   onSelectProject: (index: number) => void;
 }
 
@@ -42,14 +49,40 @@ function GlobeIcon() {
   );
 }
 
+/** Compact search pill mounted directly above the monitor's top wooden bezel. */
+export function BehindBuildSearchBar({
+  isOpen,
+  isInteractive,
+  onOpen,
+}: BehindBuildSearchBarProps) {
+  return (
+    <div
+      className="behind-build-bar-wrap"
+      style={{ pointerEvents: isInteractive ? 'auto' : 'none' }}
+    >
+      <button
+        type="button"
+        className="behind-build-searchbar"
+        onClick={onOpen}
+        aria-expanded={isOpen}
+        aria-label="Read behind the build"
+        tabIndex={isInteractive ? 0 : -1}
+      >
+        <GlobeIcon />
+        <span className="behind-build-searchbar__text">Read behind the build..</span>
+      </button>
+    </div>
+  );
+}
+
 export function BehindBuildWindow({
   projects,
   activeProjectIndex,
-  isInteractive,
+  isOpen,
+  onClose,
   onSelectProject,
 }: BehindBuildWindowProps) {
   const buildProjects = projects.slice(0, 3);
-  const [isOpen, setIsOpen] = useState(false);
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
@@ -60,17 +93,11 @@ export function BehindBuildWindow({
   const currentProject = buildProjects[activeTabIndex];
 
   useEffect(() => {
-    if (!isInteractive && isOpen) {
-      setIsOpen(false);
-    }
-  }, [isInteractive, isOpen]);
-
-  useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsOpen(false);
+        onClose();
       }
     };
 
@@ -78,7 +105,7 @@ export function BehindBuildWindow({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (bodyRef.current) {
@@ -92,29 +119,10 @@ export function BehindBuildWindow({
 
   return (
     <>
-      {/* Compact search bar positioned directly above the laptop */}
-      <div
-        className="behind-build-bar-wrap"
-        style={{ pointerEvents: isInteractive ? 'auto' : 'none' }}
-      >
-        <button
-          type="button"
-          className="behind-build-searchbar"
-          onClick={() => setIsOpen(true)}
-          aria-expanded={isOpen}
-          aria-label="Read behind the build"
-          tabIndex={isInteractive ? 0 : -1}
-        >
-          <GlobeIcon />
-          <span className="behind-build-searchbar__text">Read behind the build..</span>
-        </button>
-      </div>
-
-      {/* Expanded 3-tab browser block matching reference frame */}
       {isOpen && (
         <div
           className="behind-build-backdrop"
-          onClick={() => setIsOpen(false)}
+          onClick={onClose}
           aria-hidden="true"
         />
       )}
@@ -150,7 +158,7 @@ export function BehindBuildWindow({
           <button
             type="button"
             className="behind-build-window__close"
-            onClick={() => setIsOpen(false)}
+            onClick={onClose}
             aria-label="Close behind the build window"
             tabIndex={isOpen ? 0 : -1}
           >

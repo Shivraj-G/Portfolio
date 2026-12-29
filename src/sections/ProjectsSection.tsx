@@ -1,19 +1,22 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import coldCaseImg from '../../assets/projects/coldcase.png';
 import githubImg from '../../assets/projects/github.png';
 import kaizenImg from '../../assets/projects/Kaizen AI Agent.png';
 import questBoardImg from '../../assets/projects/QuestBoard.png';
-import { BehindBuildWindow } from '../components/BehindBuildWindow';
+import monitorImg from '../../assets/static/monitor.png';
+import {
+  BehindBuildSearchBar,
+  BehindBuildWindow,
+} from '../components/BehindBuildWindow';
 import { GlassVines } from '../components/GlassVines';
 import { PORTFOLIO_CONTENT, type ProjectItem } from '../content';
-import type { PixelRect } from '../engine/coverMath';
 import './ProjectsSection.css';
 
 interface ProjectsSectionProps {
   isReady: boolean;
   renderedFrame: number;
   reducedMotion: boolean;
-  laptopScreenRect: PixelRect | null;
+  projectsDeskY: number | null;
   viewportWidth: number;
   selectedIndex: number;
   onSelectProject: (index: number) => void;
@@ -42,11 +45,13 @@ export function ProjectsSection({
   isReady,
   renderedFrame,
   reducedMotion,
-  laptopScreenRect,
+  projectsDeskY,
   viewportWidth,
   selectedIndex,
   onSelectProject,
 }: ProjectsSectionProps) {
+  const [isBuildOpen, setIsBuildOpen] = useState(false);
+
   let visibility = 0;
 
   if (reducedMotion) {
@@ -62,33 +67,20 @@ export function ProjectsSection({
   }
 
   const isInteractive = isReady && visibility > 0.2;
+
+  useEffect(() => {
+    if (!isInteractive && isBuildOpen) {
+      setIsBuildOpen(false);
+    }
+  }, [isInteractive, isBuildOpen]);
+
   const projects = PORTFOLIO_CONTENT.projects.items;
   const totalSlides = projects.length + 1;
   const activeSlide = Math.max(0, Math.min(totalSlides - 1, selectedIndex));
-
-  const rawLeft = laptopScreenRect?.left ?? 740;
-  const rawWidth = laptopScreenRect?.width ?? 383;
-
-  const screenStyle = laptopScreenRect
-    ? {
-        left: `${laptopScreenRect.left}px`,
-        top: `${laptopScreenRect.top}px`,
-        width: `${laptopScreenRect.width}px`,
-        height: `${laptopScreenRect.height}px`,
-      }
-    : undefined;
-
   const isNarrow = viewportWidth <= 900;
-  const leftZoneMaxRight = Math.max(300, rawLeft - 24);
-  const bezelTop = laptopScreenRect
-    ? laptopScreenRect.top - laptopScreenRect.height * 0.081
-    : 340;
 
-  const workspaceStyle = {
-    '--projects-left-zone': `${leftZoneMaxRight}px`,
-    '--laptop-screen-left': `${rawLeft}px`,
-    '--laptop-screen-width': `${rawWidth}px`,
-    '--laptop-bezel-top': `${bezelTop}px`,
+  const deskStyle = {
+    '--projects-desk-y': projectsDeskY !== null ? `${projectsDeskY}px` : '88.5%',
   } as CSSProperties;
 
   const selectorItems = [
@@ -119,7 +111,7 @@ export function ProjectsSection({
       style={{
         opacity: isReady ? visibility : 0,
         pointerEvents: isInteractive ? 'auto' : 'none',
-        ...workspaceStyle,
+        ...deskStyle,
       }}
     >
       {/* Left workspace: "Selected Work" heading + clean 2x2 grid of project cards */}
@@ -191,69 +183,85 @@ export function ProjectsSection({
         </nav>
       </div>
 
-      {/* Right zone: "Read behind the build.." search bar & 3-tab story window above laptop */}
+      {/* Right / bottom independent responsive monitor stage seated on img2projectslid's desk */}
+      <div className="projects-monitor-stage">
+        <BehindBuildSearchBar
+          isOpen={isBuildOpen}
+          isInteractive={isInteractive}
+          onOpen={() => setIsBuildOpen(true)}
+        />
+
+        <div className="monitor-screen laptop-screen">
+          <div className="laptop-screen__viewport">
+            {projects.map((project, idx) => {
+              const slideActive = idx === activeSlide;
+              const imgSrc = getProjectImage(project);
+              const fitMode = project.imageFit ?? 'contain';
+
+              return (
+                <div
+                  key={project.id}
+                  className={`laptop-slide laptop-slide--media ${slideActive ? 'is-active' : ''}`}
+                  aria-hidden={!slideActive}
+                  style={{
+                    opacity: slideActive ? 1 : 0,
+                    pointerEvents: isInteractive && slideActive ? 'auto' : 'none',
+                    background: project.screenBg ?? '#0e0c08',
+                  }}
+                >
+                  {imgSrc ? (
+                    <img
+                      src={imgSrc}
+                      alt={project.imageAlt}
+                      className={`laptop-screen__photo laptop-screen__photo--${fitMode}`}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
+
+            {/* Open Source slide inside monitor: display GitHub graphic */}
+            {(() => {
+              const ossIdx = projects.length;
+              const ossActive = activeSlide === ossIdx;
+
+              return (
+                <div
+                  className={`laptop-slide laptop-slide--media ${ossActive ? 'is-active' : ''}`}
+                  aria-hidden={!ossActive}
+                  style={{
+                    opacity: ossActive ? 1 : 0,
+                    pointerEvents: isInteractive && ossActive ? 'auto' : 'none',
+                    background: '#0d1117',
+                  }}
+                >
+                  <img
+                    src={githubImg}
+                    alt="GitHub profile and open source contributions screenshot for Shivraj-G"
+                    className="laptop-screen__photo laptop-screen__photo--contain"
+                  />
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+
+        <img
+          src={monitorImg}
+          alt="Vine-wrapped wooden desk monitor displaying selected build"
+          className="projects-monitor__frame"
+          decoding="async"
+        />
+      </div>
+
+      {/* Expandable 3-tab browser story modal rendered at section root */}
       <BehindBuildWindow
         projects={projects}
         activeProjectIndex={activeSlide}
-        isInteractive={isInteractive}
+        isOpen={isBuildOpen}
+        onClose={() => setIsBuildOpen(false)}
         onSelectProject={onSelectProject}
       />
-
-      {/* Right zone: Project screenshots showcased inside the laptop screen */}
-      <div className="laptop-screen" style={screenStyle}>
-        <div className="laptop-screen__viewport">
-          {projects.map((project, idx) => {
-            const slideActive = idx === activeSlide;
-            const imgSrc = getProjectImage(project);
-            const fitMode = project.imageFit ?? 'contain';
-
-            return (
-              <div
-                key={project.id}
-                className={`laptop-slide laptop-slide--media ${slideActive ? 'is-active' : ''}`}
-                aria-hidden={!slideActive}
-                style={{
-                  opacity: slideActive ? 1 : 0,
-                  pointerEvents: isInteractive && slideActive ? 'auto' : 'none',
-                  background: project.screenBg ?? '#0e0c08',
-                }}
-              >
-                {imgSrc ? (
-                  <img
-                    src={imgSrc}
-                    alt={project.imageAlt}
-                    className={`laptop-screen__photo laptop-screen__photo--${fitMode}`}
-                  />
-                ) : null}
-              </div>
-            );
-          })}
-
-          {/* Open Source slide inside laptop: display GitHub graphic */}
-          {(() => {
-            const ossIdx = projects.length;
-            const ossActive = activeSlide === ossIdx;
-
-            return (
-              <div
-                className={`laptop-slide laptop-slide--media ${ossActive ? 'is-active' : ''}`}
-                aria-hidden={!ossActive}
-                style={{
-                  opacity: ossActive ? 1 : 0,
-                  pointerEvents: isInteractive && ossActive ? 'auto' : 'none',
-                  background: '#0d1117',
-                }}
-              >
-                <img
-                  src={githubImg}
-                  alt="GitHub profile and open source contributions screenshot for Shivraj-G"
-                  className="laptop-screen__photo laptop-screen__photo--contain"
-                />
-              </div>
-            );
-          })()}
-        </div>
-      </div>
     </section>
   );
 }

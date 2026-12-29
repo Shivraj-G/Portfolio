@@ -10,22 +10,40 @@
   will-change: opacity, transform;
 }
 
-/* Floating thought note anchored beside the character's head on left */
-.home-thought-anchor {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 14;
+/* Independent character layer seated flush on img1bg's desk surface across all viewports */
+.home-character-stage {
+  position: absolute;
+  right: clamp(8px, 2.5vw, 44px);
+  top: var(--home-desk-y, 80.7%);
+  width: clamp(235px, 28.5vw, 430px);
+  transform: translateY(-95.3%);
+  z-index: 2;
   pointer-events: none;
   user-select: none;
-  will-change: transform;
+}
+
+.home-character__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 24px rgba(18, 22, 16, 0.22));
+}
+
+/* Floating thought note anchored beside the character's head on left */
+.home-thought-anchor {
+  position: absolute;
+  left: 24%;
+  top: 24%;
+  z-index: 4;
+  pointer-events: none;
+  user-select: none;
 }
 
 .home-thought__img {
   display: block;
-  width: clamp(178px, 15.2vw, 214px);
+  width: clamp(135px, 13.5vw, 196px);
   height: auto;
-  transform: translate(-100%, -62%);
+  transform: translate(-100%, -52%);
   filter: drop-shadow(0 10px 20px rgba(24, 18, 12, 0.2));
   opacity: 0;
   transition: opacity 780ms var(--ease-dreamy) 240ms;
@@ -39,10 +57,10 @@
 @keyframes homeThoughtFloat {
   0%,
   100% {
-    transform: translate(-100%, -62%) translateY(0px);
+    transform: translate(-100%, -52%) translateY(0px);
   }
   50% {
-    transform: translate(-100%, -62%) translateY(-4px);
+    transform: translate(-100%, -52%) translateY(-4px);
   }
 }
 
@@ -60,8 +78,8 @@
 
 .home-section__card {
   position: relative;
-  z-index: 1;
-  max-width: min(510px, 100%);
+  z-index: 3;
+  max-width: min(510px, 44vw, 100%);
   padding: clamp(1.9rem, 3.4vw, 2.55rem) clamp(3rem, 5.2vw, 4.3rem)
     clamp(2.55rem, 4.4vw, 3.35rem) clamp(2.25rem, 4.1vw, 3.15rem);
   transform: translateY(18px);
@@ -108,7 +126,7 @@
   left: 50%;
   bottom: clamp(1.35rem, 4vh, 2.4rem);
   transform: translateX(-50%) translateY(10px);
-  z-index: 1;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
@@ -175,11 +193,11 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .home-section {
     justify-content: flex-start;
     align-items: center;
-    padding: 5.5rem 1.25rem 5.5rem;
+    padding: clamp(4.75rem, 8vh, 6rem) 1.1rem 5.5rem;
   }
 
   .home-section__scrim {
@@ -191,23 +209,34 @@
   }
 
   .home-section__card {
+    max-width: min(510px, 100%);
     text-align: center;
-    padding: 1.55rem 2.25rem 2.5rem 2.25rem;
+    padding: 1.45rem 2rem 2.35rem;
+  }
+
+  .home-character-stage {
+    right: clamp(6px, 3vw, 28px);
+    width: clamp(190px, 50vw, 300px);
+  }
+
+  .home-thought-anchor {
+    left: 28%;
+    top: 22%;
   }
 
   .home-thought__img {
-    width: 152px;
-    transform: translate(-100%, -40%);
+    width: clamp(118px, 32vw, 150px);
+    transform: translate(-100%, -48%);
     animation-name: homeThoughtFloatMobile;
   }
 
   @keyframes homeThoughtFloatMobile {
     0%,
     100% {
-      transform: translate(-100%, -40%) translateY(0px);
+      transform: translate(-100%, -48%) translateY(0px);
     }
     50% {
-      transform: translate(-100%, -40%) translateY(-3px);
+      transform: translate(-100%, -48%) translateY(-3px);
     }
   }
 

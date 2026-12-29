@@ -4,7 +4,6 @@ import './MinecraftNameTag.css';
 interface MinecraftNameTagProps {
   isReady: boolean;
   renderedFrame: number;
-  position: { x: number; y: number } | null;
   reducedMotion: boolean;
 }
 
@@ -63,10 +62,9 @@ function clamp01(v: number): number {
 export function MinecraftNameTag({
   isReady,
   renderedFrame,
-  position,
   reducedMotion,
 }: MinecraftNameTagProps) {
-  if (!isReady || !position) return null;
+  if (!isReady) return null;
 
   let opacity = 1;
   if (reducedMotion) {
@@ -81,10 +79,7 @@ export function MinecraftNameTag({
     <div
       className="mc-nametag-anchor"
       aria-hidden="true"
-      style={{
-        opacity,
-        transform: `translate3d(${position.x}px, ${position.y}px, 0)`,
-      }}
+      style={{ opacity }}
     >
       <span className="mc-nametag">
         <svg

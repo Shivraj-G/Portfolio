@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import {
-  CHARACTER_NAMETAG,
-  CHARACTER_THOUGHT,
   GESTURE_COOLDOWN_MS,
-  LAPTOP_SCREEN_RECT,
+  HOME_DESK_TOP_Y,
+  PROJECTS_DESK_TOP_Y,
   SECTIONS,
   STEP_TRANSITION_EASE,
   type FocalPoint,
@@ -12,9 +11,7 @@ import {
 } from '../config/sections';
 import {
   computeCoverRect,
-  mapFrameRectToViewport,
   type CoverRect,
-  type PixelRect,
 } from './coverMath';
 import type { LoadedFrame } from './framePreloader';
 
@@ -32,9 +29,8 @@ export interface EngineTelemetry {
   blendFraction: number;
   skyTiltProgress: number; // 0..1 for final upward sky treatment
   focalPoint: FocalPoint;
-  laptopScreenRect: PixelRect;
-  characterHeadPos: { x: number; y: number } | null;
-  characterThoughtPos: { x: number; y: number } | null;
+  homeDeskY: number | null;
+  projectsDeskY: number | null;
   viewport: { width: number; height: number; dpr: number };
   reducedMotion: boolean;
   isMobile: boolean;
@@ -85,7 +81,7 @@ function getTransitionCameras(
   const e = smoothstep01(frac);
 
   if (baseIdx === 0) {
-    // img1 -> img3: gentle forward settle onto laptop
+    // img1bg -> img2projectslid: gentle forward settle toward monitor desk
     return {
       outgoing: {
         scale: 1 + 0.05 * e,
@@ -100,7 +96,7 @@ function getTransitionCameras(
     };
   }
 
-  // img3 -> img4: gentle upward glide into meadow vista
+  // img2projectslid -> img4: gentle upward glide into meadow vista
   return {
     outgoing: {
       scale: 1 + 0.05 * e,
@@ -211,9 +207,8 @@ export function FrameCanvas({
     };
 
     const emitTelemetry = (
-      cover: CoverRect,
-      characterHeadPos: { x: number; y: number } | null,
-      characterThoughtPos: { x: number; y: number } | null,
+      homeDeskY: number | null,
+      projectsDeskY: number | null,
       frac: number
     ) => {
       const targetStop = SECTIONS[currentStopIndex];
@@ -232,9 +227,8 @@ export function FrameCanvas({
         blendFraction: frac,
         skyTiltProgress: animState.skyTilt,
         focalPoint: { x: animState.focalX, y: animState.focalY },
-        laptopScreenRect: mapFrameRectToViewport(cover, LAPTOP_SCREEN_RECT),
-        characterHeadPos,
-        characterThoughtPos,
+        homeDeskY,
+        projectsDeskY,
         viewport: { width: viewW, height: viewH, dpr },
         reducedMotion,
         isMobile,
@@ -307,35 +301,28 @@ export function FrameCanvas({
         }
       }
 
-      // Track character head & thought anchors on img1 (idx 0)
-      let characterHeadPos: { x: number; y: number } | null = null;
-      let characterThoughtPos: { x: number; y: number } | null = null;
-      if (clampedPos <= 0.5) {
-        characterHeadPos = {
-          x: outCover.drawX + CHARACTER_NAMETAG.frame1Anchor.x * outCover.drawW,
-          y: outCover.drawY + CHARACTER_NAMETAG.frame1Anchor.y * outCover.drawH,
-        };
-        characterThoughtPos = {
-          x: outCover.drawX + CHARACTER_THOUGHT.anchor.x * outCover.drawW,
-          y: outCover.drawY + CHARACTER_THOUGHT.anchor.y * outCover.drawH,
-        };
-      }
+      // Track desk top line on img1bg (idx 0) and img2projectslid (idx 1)
+      const homeDeskY =
+        clampedPos <= 0.85
+          ? outCover.drawY + HOME_DESK_TOP_Y * outCover.drawH
+          : null;
 
-      // Compute exact unscaled laptop rect for img3 (active index 1) so overlay locks cleanly
-      const laptopFrame = frames[Math.min(1, frames.length - 1)];
-      const laptopCover =
+      const projectsFrame = frames[Math.min(1, frames.length - 1)];
+      const projectsCover =
         baseIdx === 1 && rawFrac <= 0.001
           ? activeCover
           : computeCoverRect(
-              laptopFrame.width,
-              laptopFrame.height,
+              projectsFrame.width,
+              projectsFrame.height,
               viewW,
               viewH,
               getStopFocal(SECTIONS[Math.min(1, SECTIONS.length - 1)])
             );
+      const projectsDeskY =
+        projectsCover.drawY + PROJECTS_DESK_TOP_Y * projectsCover.drawH;
 
       applySkyWrapTransform();
-      emitTelemetry(laptopCover, characterHeadPos, characterThoughtPos, blendFrac);
+      emitTelemetry(homeDeskY, projectsDeskY, blendFrac);
     };
 
     const resizeCanvas = () => {

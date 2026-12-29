@@ -1,13 +1,16 @@
+import type { CSSProperties } from 'react';
+import img1Character from '../../assets/static/img1characterAdjusted.png';
 import thoughtImg from '../../assets/thought.png';
-import { PORTFOLIO_CONTENT } from '../content';
 import { GlassVines } from '../components/GlassVines';
+import { MinecraftNameTag } from '../components/MinecraftNameTag';
+import { PORTFOLIO_CONTENT } from '../content';
 import './HomeSection.css';
 
 interface HomeSectionProps {
   isReady: boolean;
   renderedFrame: number;
   reducedMotion: boolean;
-  thoughtPos: { x: number; y: number } | null;
+  homeDeskY: number | null;
   onScrollToNext: () => void;
 }
 
@@ -22,7 +25,7 @@ export function HomeSection({
   isReady,
   renderedFrame,
   reducedMotion,
-  thoughtPos,
+  homeDeskY,
   onScrollToNext,
 }: HomeSectionProps) {
   const fadeProgress = clamp01(
@@ -37,6 +40,10 @@ export function HomeSection({
   const isInteractive = isReady && scrollOpacity > 0.12;
   const translateY = reducedMotion ? 0 : -fadeProgress * 24;
 
+  const deskStyle = {
+    '--home-desk-y': homeDeskY !== null ? `${homeDeskY}px` : '80.7%',
+  } as CSSProperties;
+
   return (
     <section
       id="home"
@@ -47,6 +54,7 @@ export function HomeSection({
         opacity: isReady ? scrollOpacity : 0,
         transform: `translate3d(0, ${translateY}px, 0)`,
         pointerEvents: isInteractive ? 'auto' : 'none',
+        ...deskStyle,
       }}
     >
       <div className="home-section__scrim" aria-hidden="true" />
@@ -57,14 +65,22 @@ export function HomeSection({
         <p className="home-section__tagline">{PORTFOLIO_CONTENT.home.tagline}</p>
       </div>
 
-      {thoughtPos && (
-        <div
-          className="home-thought-anchor"
-          aria-hidden="true"
-          style={{
-            transform: `translate3d(${thoughtPos.x}px, ${thoughtPos.y}px, 0)`,
-          }}
-        >
+      {/* Independent responsive character stage seated flush on the img1bg wooden desk */}
+      <div className="home-character-stage" aria-hidden="true">
+        <img
+          src={img1Character}
+          alt="Seated developer character at wooden desk"
+          className="home-character__img"
+          decoding="async"
+        />
+
+        <MinecraftNameTag
+          isReady={isReady}
+          renderedFrame={renderedFrame}
+          reducedMotion={reducedMotion}
+        />
+
+        <div className="home-thought-anchor">
           <img
             src={thoughtImg}
             alt="Everything that is real was imagined first."
@@ -72,7 +88,7 @@ export function HomeSection({
             decoding="async"
           />
         </div>
-      )}
+      </div>
 
       <button
         type="button"

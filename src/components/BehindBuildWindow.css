@@ -1,10 +1,11 @@
-/* Sage-pastel search bar above laptop + expandable 3-tab browser story window */
+/* Sage-pastel search bar mounted above monitor.png + expandable 3-tab story window */
 .behind-build-bar-wrap {
-  position: fixed;
-  left: var(--laptop-screen-left, 742px);
-  width: var(--laptop-screen-width, 383px);
-  top: calc(var(--laptop-bezel-top, 322px) - 54px);
-  z-index: 6;
+  position: absolute;
+  left: 14%;
+  width: 72%;
+  top: 9%;
+  transform: translateY(-100%);
+  z-index: 4;
   display: flex;
   justify-content: center;
 }
@@ -365,14 +366,13 @@
 
 @media (max-width: 900px) {
   .behind-build-bar-wrap {
-    left: 14px;
-    right: 14px;
-    width: auto;
-    top: calc(var(--laptop-bezel-top, 340px) - 42px);
+    left: 11%;
+    width: 78%;
+    top: 8.5%;
   }
 
   .behind-build-searchbar {
-    padding: 0.36rem 0.72rem;
+    padding: 0.32rem 0.68rem;
     border-width: 2.5px;
   }
 

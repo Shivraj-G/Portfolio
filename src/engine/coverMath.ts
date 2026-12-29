@@ -35,33 +35,3 @@ export function computeCoverRect(
     scale,
   };
 }
-
-export interface NormalizedRect {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-export interface PixelRect {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-/**
- * Converts a frame-normalized rectangle (e.g. LAPTOP_SCREEN_RECT) into
- * CSS pixel coordinates aligned with the current cover-cropped canvas.
- */
-export function mapFrameRectToViewport(
-  cover: CoverRect,
-  rect: NormalizedRect
-): PixelRect {
-  return {
-    left: cover.drawX + rect.left * cover.drawW,
-    top: cover.drawY + rect.top * cover.drawH,
-    width: (rect.right - rect.left) * cover.drawW,
-    height: (rect.bottom - rect.top) * cover.drawH,
-  };
-}

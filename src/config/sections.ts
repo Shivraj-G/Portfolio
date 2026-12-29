@@ -20,41 +20,27 @@ export interface SectionStopConfig {
   mobileFocalPoint: FocalPoint;
 }
 
-/** Total number of active static scenes (img1, img3, img4) */
+/** Total number of active static scenes (img1bg, img2projectslid, img4) */
 export const TOTAL_FRAMES = 3;
 
-/**
- * Laptop blank white screen bounds inside img3.png (1672x941),
- * expressed as fractions (0..1) of the source image.
- */
-export const LAPTOP_SCREEN_RECT = {
-  left: 0.5721,
-  right: 0.8415,
-  top: 0.4293,
-  bottom: 0.7577,
-} as const;
+/** Vertical anchor (0..1) of the wooden desk's top surface inside img1bg.png */
+export const HOME_DESK_TOP_Y = 0.816;
+
+/** Vertical anchor (0..1) of the wooden desk's top surface inside img2projectslid.png */
+export const PROJECTS_DESK_TOP_Y = 0.885;
 
 /**
- * Character head anchor point inside img1.png, used to lock the floating
- * Minecraft nametag right above the character's head across all aspect ratios.
+ * Minecraft nametag text rendered above the separated img1character.png hero.
  */
 export const CHARACTER_NAMETAG = {
   label: 'Shivraj',
-  frame1Anchor: { x: 0.869, y: 0.376 },
-} as const;
-
-/**
- * Anchor right beside the left of the character's head in img1.png for thought.png.
- */
-export const CHARACTER_THOUGHT = {
-  anchor: { x: 0.785, y: 0.435 },
 } as const;
 
 /**
  * Ordered keyframe stops mapped across the 3 active static images:
- * - Me (img1): hero character seated in the meadow
- * - Builds (img3): camera moves onto the laptop screen
- * - Skills & Socials (img4): laptop drops away to reveal the open meadow & mountains
+ * - Me (img1bg + img1characterAdjusted): hero character seated in the meadow
+ * - Builds (img2projectslid + monitor): open meadow desk + responsive vine monitor
+ * - Skills & Socials (img4): meadow vista + skills inventory
  */
 export const SECTIONS: SectionStopConfig[] = [
   {
@@ -71,7 +57,7 @@ export const SECTIONS: SectionStopConfig[] = [
     stopFrame: 2,
     transitionDuration: 1.4,
     desktopFocalPoint: { x: 0.5, y: 0.5 },
-    mobileFocalPoint: { x: 0.775, y: 0.55 },
+    mobileFocalPoint: { x: 0.5, y: 0.5 },
   },
   {
     id: 'skills',
