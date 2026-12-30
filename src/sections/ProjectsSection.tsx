@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import coldCaseImg from '../../assets/projects/coldcase.png';
 import githubImg from '../../assets/projects/github.png';
 import kaizenImg from '../../assets/projects/Kaizen AI Agent.png';
@@ -20,6 +20,8 @@ interface ProjectsSectionProps {
   viewportWidth: number;
   selectedIndex: number;
   onSelectProject: (index: number) => void;
+  isBuildOpen: boolean;
+  onBuildOpenChange: (open: boolean) => void;
 }
 
 const ENTER_START = 1.65;
@@ -49,9 +51,9 @@ export function ProjectsSection({
   viewportWidth,
   selectedIndex,
   onSelectProject,
+  isBuildOpen,
+  onBuildOpenChange,
 }: ProjectsSectionProps) {
-  const [isBuildOpen, setIsBuildOpen] = useState(false);
-
   let visibility = 0;
 
   if (reducedMotion) {
@@ -70,9 +72,9 @@ export function ProjectsSection({
 
   useEffect(() => {
     if (!isInteractive && isBuildOpen) {
-      setIsBuildOpen(false);
+      onBuildOpenChange(false);
     }
-  }, [isInteractive, isBuildOpen]);
+  }, [isInteractive, isBuildOpen, onBuildOpenChange]);
 
   const projects = PORTFOLIO_CONTENT.projects.items;
   const totalSlides = projects.length + 1;
@@ -188,7 +190,7 @@ export function ProjectsSection({
         <BehindBuildSearchBar
           isOpen={isBuildOpen}
           isInteractive={isInteractive}
-          onOpen={() => setIsBuildOpen(true)}
+          onOpen={() => onBuildOpenChange(true)}
         />
 
         <div className="monitor-screen laptop-screen">
@@ -259,7 +261,7 @@ export function ProjectsSection({
         projects={projects}
         activeProjectIndex={activeSlide}
         isOpen={isBuildOpen}
-        onClose={() => setIsBuildOpen(false)}
+        onClose={() => onBuildOpenChange(false)}
         onSelectProject={onSelectProject}
       />
     </section>

@@ -23,6 +23,7 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [telemetry, setTelemetry] = useState<EngineTelemetry | null>(null);
   const [selectedProjectIndex, setSelectedProjectIndex] = useState(0);
+  const [isBuildOpen, setIsBuildOpen] = useState(false);
 
   const engineRef = useRef<FrameEngineController | null>(null);
 
@@ -86,6 +87,7 @@ export function App() {
         <FrameCanvas
           frames={frames}
           isReady={isLoaded}
+          scrollLocked={isBuildOpen}
           onControllerReady={handleControllerReady}
           onTelemetry={handleTelemetry}
         />
@@ -119,6 +121,8 @@ export function App() {
           viewportWidth={telemetry?.viewport.width ?? 1280}
           selectedIndex={selectedProjectIndex}
           onSelectProject={setSelectedProjectIndex}
+          isBuildOpen={isBuildOpen}
+          onBuildOpenChange={setIsBuildOpen}
         />
         <SkillsSection
           isReady={isLoaded}

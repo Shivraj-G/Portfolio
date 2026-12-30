@@ -45,6 +45,7 @@ export interface FrameEngineController {
 interface FrameCanvasProps {
   frames: LoadedFrame[];
   isReady: boolean;
+  scrollLocked?: boolean;
   getSubStepCount?: (stop: SectionStopConfig) => number;
   onControllerReady?: (controller: FrameEngineController) => void;
   onTelemetry?: (telemetry: EngineTelemetry) => void;
@@ -139,18 +140,21 @@ function computeCameraCoverRect(
 export function FrameCanvas({
   frames,
   isReady,
+  scrollLocked = false,
   getSubStepCount,
   onControllerReady,
   onTelemetry,
 }: FrameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const scrollLockedRef = useRef(scrollLocked);
   const getSubStepCountRef = useRef(getSubStepCount);
   const onControllerReadyRef = useRef(onControllerReady);
   const onTelemetryRef = useRef(onTelemetry);
   const hasPlayedIntroRef = useRef(false);
   const introTriggerRef = useRef<(() => void) | null>(null);
 
+  scrollLockedRef.current = scrollLocked;
   getSubStepCountRef.current = getSubStepCount;
   onControllerReadyRef.current = onControllerReady;
   onTelemetryRef.current = onTelemetry;
@@ -454,6 +458,7 @@ export function FrameCanvas({
     onControllerReadyRef.current?.({ goToStop, goToSubStep, stepBy });
 
     const handleWheel = (event: WheelEvent) => {
+      if (scrollLockedRef.current) return;
       event.preventDefault();
       if (isPaused) return;
 
@@ -472,11 +477,19 @@ export function FrameCanvas({
     };
 
     const handleTouchStart = (event: TouchEvent) => {
+      if (scrollLockedRef.current) {
+        touchStartY = null;
+        return;
+      }
       if (event.touches.length !== 1) return;
       touchStartY = event.touches[0].clientY;
     };
 
     const handleTouchMove = (event: TouchEvent) => {
+      if (scrollLockedRef.current) {
+        touchStartY = null;
+        return;
+      }
       if (touchStartY === null) return;
       const dy = touchStartY - event.touches[0].clientY;
       if (Math.abs(dy) > 10) {
@@ -485,6 +498,10 @@ export function FrameCanvas({
     };
 
     const handleTouchEnd = (event: TouchEvent) => {
+      if (scrollLockedRef.current) {
+        touchStartY = null;
+        return;
+      }
       if (touchStartY === null) return;
       const endY = event.changedTouches[0]?.clientY ?? touchStartY;
       const dy = touchStartY - endY;
@@ -497,6 +514,7 @@ export function FrameCanvas({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (scrollLockedRef.current) return;
       const target = event.target as HTMLElement | null;
       if (
         target &&

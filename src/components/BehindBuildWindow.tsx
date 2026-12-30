@@ -123,6 +123,10 @@ export function BehindBuildWindow({
         <div
           className="behind-build-backdrop"
           onClick={onClose}
+          onWheel={(event) => event.stopPropagation()}
+          onTouchStart={(event) => event.stopPropagation()}
+          onTouchMove={(event) => event.stopPropagation()}
+          onTouchEnd={(event) => event.stopPropagation()}
           aria-hidden="true"
         />
       )}
@@ -132,7 +136,9 @@ export function BehindBuildWindow({
         aria-label="Behind the build project story"
         aria-hidden={!isOpen}
         onWheel={(event) => event.stopPropagation()}
+        onTouchStart={(event) => event.stopPropagation()}
         onTouchMove={(event) => event.stopPropagation()}
+        onTouchEnd={(event) => event.stopPropagation()}
       >
         {/* Top 3-tab bar + close button */}
         <div className="behind-build-window__tabs" role="tablist" aria-label="Project stories">
