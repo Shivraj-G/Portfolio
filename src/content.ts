@@ -27,7 +27,7 @@ export const PORTFOLIO_CONTENT = {
     loadingText: 'Wandering into the meadow...',
   },
   home: {
-    name: 'Aspiring AI engineer',
+    name: 'Aspiring Backend & AI Engineer',
     tagline:
       'Building backend systems, AI agents, and exploring the strange, useful world of LLMs.',
     scrollHint: 'Scroll to begin',
